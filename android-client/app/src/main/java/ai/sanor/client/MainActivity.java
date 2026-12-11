@@ -113,7 +113,7 @@ public final class MainActivity extends Activity {
         coderComponents = field("JSON bileşenleri");
         coderComponents.setMinLines(3);
         coderComponents.setGravity(android.view.Gravity.TOP);
-        coderComponents.setText("[{\\"type\\":\\"text\\",\\"label\\":\\"Merhaba\\"},{\\"type\\":\\"button\\",\\"label\\":\\"Kaydet\\"}]");
+        coderComponents.setText("[{\"type\":\"text\",\"label\":\"Merhaba\"},{\"type\":\"button\",\"label\":\"Kaydet\"}]");
         root.addView(coderComponents);
         root.addView(buttonAction("Java kodu üret", v -> generateCode()));
         root.addView(buttonAction("Bileşenlerden Android projesi oluştur", v -> createFromComponents()));
@@ -212,7 +212,7 @@ public final class MainActivity extends Activity {
                     JSONObject result = request("POST", "/v1/coder/generate", body, apiBase, key);
                     String source = result.optString("source", "Kod üretilemedi.");
                     runOnUiThread(() -> {
-                        append("SANOR CODER · " + result.optInt("component_count") + " bileşen\\n" + source);
+                        append("SANOR CODER · " + result.optInt("component_count") + " bileşen\n" + source);
                         status.setText("Java kodu üretildi");
                     });
                 } catch (Exception e) {
