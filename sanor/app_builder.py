@@ -51,7 +51,8 @@ def create_android_project(name: str, package_name: str) -> dict[str, str]:
     if project.exists():
         raise HTTPException(status_code=409, detail="Bu proje zaten var.")
     package_path = package_name.replace(".", "/")
-    app_label = html.escape(name, quote=True)\n    java_label = json.dumps(name, ensure_ascii=True)
+    app_label = html.escape(name, quote=True)
+    java_label = json.dumps(name, ensure_ascii=True)
     files = {
         "settings.gradle": """pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
 dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
@@ -134,7 +135,8 @@ def build_android_project(project_id: str) -> dict[str, str]:
         result = subprocess.run(
             [gradle, "--no-daemon", "--offline", "assembleDebug"],
             cwd=project, capture_output=True, text=True, timeout=600, check=False,
-            shell=False, env={key: value for key, value in os.environ.items()\n                 if key in {"PATH", "HOME", "JAVA_HOME", "ANDROID_HOME", "ANDROID_SDK_ROOT", "GRADLE_USER_HOME"}},
+            shell=False, env={key: value for key, value in os.environ.items()
+                 if key in {"PATH", "HOME", "JAVA_HOME", "ANDROID_HOME", "ANDROID_SDK_ROOT", "GRADLE_USER_HOME"}},
         )
     except subprocess.TimeoutExpired as exc:
         raise HTTPException(status_code=504, detail="APK derleme zaman aşımına uğradı.") from exc
