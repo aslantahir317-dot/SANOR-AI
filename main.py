@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from sanor.model import SanorGPT, generate
 from sanor.app_builder import router as app_builder_router
 from sanor.control import router as control_router
-from sanor.memory import router as memory_router
+from sanor.memory import router as memory_router, get_memory_context
 from sanor.auth import router as keys_router, verify_api_key
 from sanor.admin import router as admin_router
 from sanor.studio import router as studio_router
@@ -17,7 +17,7 @@ from sanor.studio import router as studio_router
 ROOT = Path(__file__).resolve().parent
 MODEL_PATH = Path(os.getenv("SANOR_WEIGHTS", ROOT / "checkpoints" / "sanor.pt"))
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
-app = FastAPI(title="SANOR AI", description="Sıfırdan eğitilen SANOR dil modeli API'si", version="0.2.0")
+app = FastAPI(title="SANOR AI", description="Sıfırdan eğitilen SANOR dil modeli API'si", version="0.3.0")
 for router in (app_builder_router, control_router, memory_router, keys_router, admin_router, studio_router):
     app.include_router(router)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=False,
@@ -27,8 +27,11 @@ model = None
 
 @app.middleware("http")
 async def optional_api_key_guard(request: Request, call_next):
-    protected = ("/v1/chat/", "/v1/app-builder/", "/v1/memory", "/v1/studio/", "/v1/control/")
-    if os.getenv("SANOR_REQUIRE_API_KEY", "0") == "1" and request.url.path.startswith(protected):
+    protected = ("/v1/chat", "/v1/app-builder", "/v1/memory", "/v1/studio", "/v1/control")
+    path = request.url.path
+    if os.getenv("SANOR_REQUIRE_API_KEY", "0") == "1" and any(
+        path == prefix or path.startswith(prefix + "/") for prefix in protected
+    ):
         authorization = request.headers.get("authorization", "")
         raw_key = authorization.removeprefix("Bearer ").strip()
         if not raw_key or not verify_api_key(raw_key):
@@ -42,6 +45,7 @@ class ChatRequest(BaseModel):
     messages: list[dict] = Field(min_length=1, max_length=32)
     max_tokens: int = Field(default=120, ge=1, le=512)
     temperature: float = Field(default=0.8, ge=0.1, le=2.0)
+    use_memory: bool = True
 
 
 def load_model():
@@ -60,7 +64,7 @@ def load_model():
 
 @app.get("/")
 def root():
-    return {"name": "SANOR AI", "version": "0.2.0", "engine": "SANOR-GPT-from-scratch"}
+    return {"name": "SANOR AI", "version": "0.3.0", "engine": "SANOR-GPT-from-scratch"}
 
 
 @app.get("/health")
@@ -78,8 +82,14 @@ def models():
 def chat(req: ChatRequest):
     net = load_model()
     parts = []
+    if req.use_memory:
+        saved_notes = get_memory_context()
+        if saved_notes:
+            parts.append("system: Kullanıcının SANOR hafızasına kendi isteğiyle kaydettiği notlar. Bunları yalnızca alakalıysa dikkate al:\n" + saved_notes)
     for item in req.messages[-8:]:
         role = str(item.get("role", "user")).strip().lower()
+        if role not in {"system", "user", "assistant"}:
+            continue
         content = str(item.get("content", ""))[:8000]
         parts.append(f"{role}: {content}")
     prompt = "\n".join(parts) + "\nassistant: "
