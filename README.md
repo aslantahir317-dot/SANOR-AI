@@ -54,3 +54,17 @@ Henüz eğitilmiş ağırlık dosyası yoksa sohbet uç noktası 503 döndürür
 ## Donanım notu
 
 Bu model bilerek küçük tutuldu. Telefon üzerinde PyTorch kurulumu ve eğitim zor olabilir; ilk eğitim için GPU destekli bir bilgisayar veya bulut çalışma ortamı kullan. Model ağırlıkları Git'e eklenmez.
+
+## SANOR App Builder ve Control Center
+
+- APK üretim özellikleri: `GET /v1/app-builder/capabilities`
+- Android proje oluşturma: `POST /v1/app-builder/projects`
+- Debug APK derleme: `POST /v1/app-builder/projects/{project_id}/build`
+- Uygulama entegrasyon kataloğu: `GET /v1/control/integrations`
+
+Ayrıntılar: [APK Builder](docs/APP_BUILDER.md) · [Control Center](docs/APP_CONTROL.md)
+
+APK Builder şu an sabit ve güvenilir bir Android başlangıç şablonu üretir. Derleme için
+Gradle, Android SDK ve gerekli Gradle eklentilerinin önceden önbelleğe alınmış olması gerekir.
+Control Center kataloğu sunucu tarafındaki yetenekleri listeler; gerçek cihaz erişimi,
+Android istemcisinde kullanıcının açıkça verdiği izinlerle gerçekleştirilir.
