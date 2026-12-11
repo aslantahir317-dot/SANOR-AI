@@ -19,18 +19,27 @@ button.secondary{background:#202d49;border:1px solid var(--line)}.actions{displa
 <main><div class="grid">
 <section class="panel"><h2>💬 SANOR Sohbet</h2><p class="muted">Eğitilmiş SANOR ağırlıkları varsa yerel API ile konuşur.</p>
 <label class="small">API adresi</label><input id="api" value="http://127.0.0.1:8000">
+<label class="small">API anahtarı (isteğe bağlı)</label><input id="apiKey" placeholder="sanor_...">
 <label class="small">Mesajın</label><textarea id="prompt" placeholder="SANOR'a bir şey sor..."></textarea>
 <div class="actions"><button id="send">Gönder</button><button class="secondary" id="health">Sistem durumu</button></div><div class="output" id="out">SANOR hazır. API'yi başlatıp modelini eğittiğinde sohbet edebilirsin.</div></section>
 <aside class="panel"><h2>⚙️ Kontrol Merkezi</h2><div class="stat"><span class="muted">Model</span><b id="model">Kontrol edilmedi</b><span class="small">Rastgele ağırlıklarla başlayan özel Transformer</span></div>
 <div class="stat"><span class="muted">APK Builder</span><b>Android proje üretimi</b><span class="small">Gradle + Android SDK gerekir.</span></div>
 <div class="stat"><span class="muted">Cihaz entegrasyonları</span><b>İzin tabanlı</b><span class="small">Android izinleri uygulama içinden kullanıcı onayıyla verilir.</span></div>
-<div class="actions"><button class="secondary" id="projects">Projeler</button><button class="secondary" id="integrations">Entegrasyonlar</button></div><div class="output" id="sideout">Durum bilgileri burada görünür.</div></aside>
+<div class="actions"><button class="secondary" id="projects">Projeler</button><button class="secondary" id="integrations">Entegrasyonlar</button></div>
+<hr style="border-color:var(--line);margin:16px 0">
+<h2>📦 APK oluştur</h2><input id="appName" placeholder="Uygulama adı"><input id="packageName" placeholder="com.ornek.uygulama"><button id="buildProject">Android projesi oluştur</button>
+<hr style="border-color:var(--line);margin:16px 0">
+<h2>🧠 Hafıza</h2><input id="memoryText" placeholder="SANOR hafızasına not ekle"><div class="actions"><button id="saveMemory">Kaydet</button><button class="secondary" id="showMemory">Hafızayı göster</button></div>
+<div class="output" id="sideout">Durum bilgileri burada görünür.</div></aside>
 </div><p class="small" style="margin-top:18px">SANOR erken prototiptir. Henüz büyük ölçekli eğitilmiş bir dil modeli değildir.</p></main>
 <script>
 const $=id=>document.getElementById(id), base=()=> $('api').value.replace(/\/$/,'');
-async function call(path,options={}){const r=await fetch(base()+path,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});const data=await r.json().catch(()=>({detail:r.statusText}));if(!r.ok)throw Error(data.detail||r.statusText);return data}
+async function call(path,options={}){const key=$('apiKey')?.value.trim();const auth=key?{Authorization:'Bearer '+key}:{};const r=await fetch(base()+path,{...options,headers:{'Content-Type':'application/json',...auth,...(options.headers||{})}});const data=await r.json().catch(()=>({detail:r.statusText}));if(!r.ok)throw Error(data.detail||r.statusText);return data}
 $('send').onclick=async()=>{const prompt=$('prompt').value.trim();if(!prompt)return;$('out').textContent='SANOR yanıt hazırlıyor...';try{const d=await call('/v1/chat/completions',{method:'POST',body:JSON.stringify({messages:[{role:'user',content:prompt}],max_tokens:180})});$('out').textContent=d.choices?.[0]?.message?.content||JSON.stringify(d,null,2)}catch(e){$('out').textContent='Bağlantı/Model hatası: '+e.message}};
 $('health').onclick=async()=>{try{const d=await call('/health');$('model').textContent=d.trained_model_available?'Eğitilmiş model bulundu':'Henüz eğitilmedi';$('sideout').textContent=JSON.stringify(d,null,2)}catch(e){$('sideout').textContent=e.message}};
 $('projects').onclick=async()=>{try{$('sideout').textContent=JSON.stringify(await call('/v1/studio/projects'),null,2)}catch(e){$('sideout').textContent=e.message}};
 $('integrations').onclick=async()=>{try{$('sideout').textContent=JSON.stringify(await call('/v1/control/integrations'),null,2)}catch(e){$('sideout').textContent=e.message}};
+$('buildProject').onclick=async()=>{try{const d=await call('/v1/app-builder/projects',{method:'POST',body:JSON.stringify({name:$('appName').value,package_name:$('packageName').value})});$('sideout').textContent='Proje oluşturuldu: '+JSON.stringify(d,null,2)+'\\nAPK için build uç noktasını çağır.'}catch(e){$('sideout').textContent=e.message}};
+$('saveMemory').onclick=async()=>{try{const d=await call('/v1/memory',{method:'POST',body:JSON.stringify({content:$('memoryText').value})});$('sideout').textContent=JSON.stringify(d,null,2);$('memoryText').value=''}catch(e){$('sideout').textContent=e.message}};
+$('showMemory').onclick=async()=>{try{$('sideout').textContent=JSON.stringify(await call('/v1/memory'),null,2)}catch(e){$('sideout').textContent=e.message}};
 </script></body></html>
