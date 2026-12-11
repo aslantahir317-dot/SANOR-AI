@@ -24,6 +24,27 @@ def connect():
     return db
 
 
+def get_memory_context(limit: int = 12, max_chars: int = 4000) -> str:
+    """Return only user-saved notes, newest first, bounded for the model context."""
+    with connect() as db:
+        rows = db.execute(
+            "SELECT content FROM memories ORDER BY id DESC LIMIT ?", (max(1, min(limit, 30)),)
+        ).fetchall()
+    selected = []
+    used = 0
+    for row in rows:
+        content = str(row["content"]).strip().replace("\x00", "")
+        if not content:
+            continue
+        remaining = max_chars - used
+        if remaining <= 0:
+            break
+        content = content[:remaining]
+        selected.append(content)
+        used += len(content) + 1
+    return "\n".join(selected)
+
+
 class MemoryInput(BaseModel):
     content: str = Field(min_length=1, max_length=2000)
 
