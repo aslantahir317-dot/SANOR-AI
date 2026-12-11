@@ -46,6 +46,7 @@ Arayüzü `web/index.html` dosyasını tarayıcıda açarak kullanabilirsin. API
 - `GET /v1/admin/status`
 - `GET /v1/studio/projects`
 - `GET /v1/control/integrations`
+- `POST /v1/app-builder/generate` (açıklamadan desteklenen özellikleri seçerek proje üretir)
 - `POST /v1/app-builder/projects`
 - `POST /v1/app-builder/projects/{id}/build`
 - `GET /v1/app-builder/projects/{id}/apk`
@@ -68,9 +69,9 @@ Anahtar üretimi `Authorization: Bearer <admin-token>` ister. Anahtar yalnızca 
 
 ## APK üretimi
 
-Önce `POST /v1/app-builder/projects` ile `name`, `package_name`, isteğe bağlı `description` ve `features` gönder. Desteklenen özellikler: `welcome`, `counter`, `notes`, `checklist`. Ardından `POST /v1/app-builder/projects/{project_id}/build` çağır. Derleme için Gradle, Android SDK platform 35 ve Android Gradle Plugin bağımlılıklarının önceden indirilmiş olması gerekir. Oluşan APK `GET /v1/app-builder/projects/{project_id}/apk` ile alınabilir.
+Tariften üretim için `POST /v1/app-builder/generate` adresine `name`, `package_name` ve `prompt` gönder. Sistem açıklamadaki not, sayaç ve görev listesi ifadelerinden desteklenen şablon özelliklerini seçer. Doğrudan proje üretimi için `POST /v1/app-builder/projects` ile `name`, `package_name`, isteğe bağlı `description` ve `features` gönder. Desteklenen özellikler: `welcome`, `counter`, `notes`, `checklist`. Ardından `POST /v1/app-builder/projects/{project_id}/build` çağır. Derleme için Gradle, Android SDK platform 35 ve Android Gradle Plugin bağımlılıklarının önceden indirilmiş olması gerekir. Oluşan APK `GET /v1/app-builder/projects/{project_id}/apk` ile alınabilir.
 
-Bu sürüm sabit bir Android şablonu üretir; henüz yapay zekâ tarafından serbest biçimde tasarlanmış her tür uygulamayı güvenli şekilde üretmez. Derleme ortamı doğrulanmadan APK'nın hazır olduğu iddia edilmez.
+Tariften üretim şu an kural tabanlıdır; gerçek SANOR modelinin serbest biçimli kod üretimi değildir. Bu sürüm sabit Android bileşenlerini birleştirir; henüz her tür uygulamayı tasarlayamaz. Derleme ortamı doğrulanmadan APK'nın hazır olduğu iddia edilmez.
 
 ## Android uygulama erişimi
 
