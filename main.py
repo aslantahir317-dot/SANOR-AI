@@ -7,11 +7,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from sanor.model import SanorGPT, generate
+from sanor.app_builder import router as app_builder_router
+from sanor.control import router as control_router
 
 ROOT = Path(__file__).resolve().parent
 MODEL_PATH = Path(os.getenv("SANOR_WEIGHTS", ROOT / "checkpoints" / "sanor.pt"))
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 app = FastAPI(title="SANOR AI", description="Sıfırdan eğitilen SANOR dil modeli API'si", version="0.1.0")
+app.include_router(app_builder_router)
+app.include_router(control_router)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=False,
                    allow_methods=["GET", "POST"], allow_headers=["*"])
 model = None
