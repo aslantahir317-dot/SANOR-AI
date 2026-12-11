@@ -17,6 +17,8 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
+from sanor.coder import UIComponent, generate_activity
+
 ROOT = Path(__file__).resolve().parents[1]
 WORKSPACE = ROOT / "workspace" / "android"
 PACKAGE_RE = re.compile(r"^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*){1,5}$")
@@ -35,6 +37,12 @@ class ProjectRequest(BaseModel):
     package_name: str = Field(min_length=5, max_length=120)
     description: str = Field(default="SANOR ile oluşturuldu.", min_length=1, max_length=240)
     features: list[str] = Field(default_factory=lambda: ["welcome"], max_length=3)
+
+
+class BuildFromSpecRequest(BaseModel):
+    name: str = Field(min_length=2, max_length=40)
+    package_name: str = Field(min_length=5, max_length=120)
+    components: list[UIComponent] = Field(min_length=1, max_length=20)
 
 
 def infer_features(prompt: str) -> list[str]:
@@ -267,6 +275,30 @@ def generate_project(request: GenerateRequest) -> dict[str, object]:
 @router.post("/projects")
 def create_project(request: ProjectRequest) -> dict[str, str]:
     return create_android_project(request.name, request.package_name, request.description, request.features)
+
+
+@router.post("/from-spec")
+def create_project_from_spec(request: BuildFromSpecRequest) -> dict[str, object]:
+    """Turn SANOR CODER's validated UI schema into a buildable Android project."""
+    source = generate_activity(request.package_name, request.name, request.components)
+    created = create_android_project(
+        request.name, request.package_name,
+        "SANOR CODER bileşen şemasından üretildi.", ["welcome"]
+    )
+    project = Path(created["project_path"])
+    java_file = project / "app" / "src" / "main" / "java" / request.package_name.replace(".", "/") / "MainActivity.java"
+    metadata_file = project / "SANOR_PROJECT.json"
+    metadata = json.loads(metadata_file.read_text(encoding="utf-8"))
+    metadata["template"] = "sanor-coder-spec-v1"
+    metadata["component_count"] = len(request.components)
+    java_file.write_text(source + "\\n", encoding="utf-8")
+    metadata_file.write_text(json.dumps(metadata, ensure_ascii=False) + "\\n", encoding="utf-8")
+    return {
+        **created,
+        "generation_mode": "validated-component-schema",
+        "component_count": len(request.components),
+        "next_step": f"/v1/app-builder/projects/{created['project_id']}/build",
+    }
 
 
 @router.post("/projects/{project_id}/build")
