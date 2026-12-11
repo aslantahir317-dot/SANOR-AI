@@ -8,6 +8,7 @@ from pathlib import Path
 import torch
 
 from sanor.model import SanorGPT
+from sanor.tokenizer import SanorTokenizer
 
 
 def evaluate(model, train_data, val_data, block_size, batch_size, device, iterations):
@@ -56,7 +57,8 @@ def main():
     if not data_path.is_file():
         raise SystemExit(f"Eğitim verisi bulunamadı: {data_path}")
     text = data_path.read_text(encoding="utf-8")
-    raw = torch.tensor(list(text.encode("utf-8")), dtype=torch.long)
+    tokenizer = SanorTokenizer()
+    raw = torch.tensor(tokenizer.encode(text), dtype=torch.long)
     if len(raw) < args.block_size * 2 + 2:
         raise SystemExit("Eğitim verisi çok kısa. En az iki bağlam penceresi kadar Türkçe örnek ekle.")
 
