@@ -1,72 +1,56 @@
-# SANOR AI
+# SANOR AI — sıfırdan dil modeli
 
-Kendi yapay zekâ sistemimiz: FastAPI tabanlı, OpenAI uyumlu API katmanı ve Qwen/llama.cpp gibi yerel model sunucularına bağlantı.
+SANOR, hazır bir temel modeli indirmeden eğitilmek üzere oluşturulan deneysel bir Türkçe dil modeli projesidir. Model mimarisi, rastgele başlangıç ağırlıklarıyla kurulan küçük bir decoder-only Transformer'dır. Tokenizer ilk sürümde UTF-8 baytlarını kullanır (256 token).
 
-## Mimari
+## Neler bizim?
 
-- **SANOR API:** `/v1/chat/completions` ve `/v1/models`
-- **SANOR CORE:** İstek doğrulama, API anahtarı kontrolü ve model yönlendirme
-- **AI motoru:** Harici model sunucusu. İlk destek: llama.cpp / Qwen
-- Model ağırlıkları bu depoya eklenmez; cihazda veya ayrı model sunucusunda tutulur.
+- Transformer mimarisi ve model ağırlıkları
+- Eğitim döngüsü ve veri biçimi
+- Metin üretimi ve SANOR API katmanı
 
-> SANOR şu aşamada kendi başına sıfırdan eğitilmiş bir temel model değildir. Kendi API ve uygulama katmanımızı geliştiriyoruz; Qwen'i değiştirilebilir model motoru olarak kullanıyoruz.
+Bu ilk prototip küçük ölçeklidir. Depodaki örnek eğitim metni yalnızca kodu denemek içindir; anlamlı Türkçe yeteneği kazandırmaz. Daha iyi sonuç için lisansı uygun, temizlenmiş ve çok daha büyük Türkçe eğitim metinleri gerekir. Büyük eğitimler GPU'lu bir ortamda yapılmalıdır.
 
-## Kurulum (Termux)
+## Kurulum
 
-1. Python ve Git kur:
-   ```sh
-   pkg update -y
-   pkg install python git -y
-   ```
-2. Depoyu indir:
-   ```sh
-   git clone https://github.com/aslantahir317-dot/SANOR-AI.git
-   cd SANOR-AI
-   ```
-3. Bağımlılıkları kur:
-   ```sh
-   pip install -r requirements.txt
-   ```
-4. Ortam değişkenlerini ayarla:
-   ```sh
-   export SANOR_API_KEY="kendi-uzun-anahtarin"
-   export SANOR_MODEL_URL="http://127.0.0.1:8081"
-   ```
-5. API'yi başlat:
-   ```sh
-   uvicorn main:app --host 127.0.0.1 --port 8000
-   ```
-
-Qwen/llama.cpp model sunucusu ayrıca çalışıyor olmalıdır. Örnek sunucu adresi `http://127.0.0.1:8081`.
-
-## API kullanımı
-
-Sağlık kontrolü (anahtar gerekmez):
+Python 3.10+ ve PyTorch gerekir. GPU için PyTorch'un ortama uygun sürümünü kur.
 
 ```sh
-curl http://127.0.0.1:8000/health
+git clone https://github.com/aslantahir317-dot/SANOR-AI.git
+cd SANOR-AI
+pip install -r requirements.txt
 ```
 
-Sohbet:
+## Eğitim
 
 ```sh
-curl http://127.0.0.1:8000/v1/chat/completions \
-  -H "Authorization: Bearer kendi-uzun-anahtarin" \
-  -H "Content-Type: application/json" \
-  -d '{"model":"sanor","messages":[{"role":"user","content":"Merhaba SANOR"}]}'
+python train.py --data data/train.txt --steps 3000
 ```
 
-## Ortam değişkenleri
+Eğitim sonunda `checkpoints/sanor.pt` oluşur. Eğitim metnini `data/train.txt` dosyasına `user: ...` / `assistant: ...` örnekleriyle ekle. Veri kaynağının kullanım lisansına ve kişisel verilerin korunmasına dikkat et.
 
-| Değişken | Varsayılan | Açıklama |
-|---|---|---|
-| `SANOR_API_KEY` | zorunlu | API erişim anahtarı |
-| `SANOR_MODEL_URL` | `http://127.0.0.1:8081` | OpenAI uyumlu model sunucusu |
-| `SANOR_MODEL_NAME` | `sanor` | API'de gösterilen model adı |
-| `SANOR_TIMEOUT` | `120` | Model yanıtı zaman aşımı (saniye) |
+## API'yi başlatma
 
-## Güvenlik
+```sh
+uvicorn main:app --host 127.0.0.1 --port 8000
+```
 
-- API anahtarını GitHub'a veya uygulama koduna yazma.
-- Dağıtım ortamında `SANOR_API_KEY` değerini gizli ortam değişkeni olarak tanımla.
-- Model sunucusunu internete doğrudan açma; yalnızca SANOR API üzerinden eriş.
+- Sağlık: `GET /health`
+- Model listesi: `GET /v1/models`
+- Sohbet: `POST /v1/chat/completions`
+- Swagger: `/docs`
+
+Sohbet isteği örneği:
+
+```json
+{
+  "model": "sanor",
+  "messages": [{"role": "user", "content": "Merhaba"}],
+  "max_tokens": 100
+}
+```
+
+Henüz eğitilmiş ağırlık dosyası yoksa sohbet uç noktası 503 döndürür. Önce eğitim yapılmalıdır.
+
+## Donanım notu
+
+Bu model bilerek küçük tutuldu. Telefon üzerinde PyTorch kurulumu ve eğitim zor olabilir; ilk eğitim için GPU destekli bir bilgisayar veya bulut çalışma ortamı kullan. Model ağırlıkları Git'e eklenmez.
