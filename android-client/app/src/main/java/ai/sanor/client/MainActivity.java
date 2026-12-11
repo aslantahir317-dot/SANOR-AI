@@ -26,6 +26,7 @@ public final class MainActivity extends Activity {
     private EditText endpoint, apiKey, adminToken, prompt, appName, packageName, appDescription, coderComponents, memoryInput;
     private TextView transcript, status;
     private String lastProjectId = "";
+    private final JSONArray chatHistory = new JSONArray();
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -376,14 +377,20 @@ public final class MainActivity extends Activity {
                 JSONObject item = new JSONObject();
                 item.put("role", "user");
                 item.put("content", message);
-                JSONArray messages = new JSONArray().put(item);
+                chatHistory.put(item);
+                while (chatHistory.length() > 12) chatHistory.remove(0);
                 JSONObject body = new JSONObject();
                 body.put("model", "sanor");
-                body.put("messages", messages);
+                body.put("messages", chatHistory);
                 body.put("max_tokens", 160);
                 JSONObject result = request("POST", "/v1/chat/completions", body, apiBase, key);
                 String answer = result.getJSONArray("choices").getJSONObject(0)
                     .getJSONObject("message").optString("content", "");
+                JSONObject assistantItem = new JSONObject();
+                assistantItem.put("role", "assistant");
+                assistantItem.put("content", answer);
+                chatHistory.put(assistantItem);
+                while (chatHistory.length() > 12) chatHistory.remove(0);
                 runOnUiThread(() -> {
                     append("SANOR: " + answer);
                     status.setText("Yanıt alındı");
