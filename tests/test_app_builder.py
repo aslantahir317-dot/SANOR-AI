@@ -29,6 +29,32 @@ class AppBuilderTests(unittest.TestCase):
                 self.assertIn("Notu kaydet", source)
                 self.assertIn("İlk görev", source)
 
+    def test_coder_spec_creates_buildable_project(self):
+        from sanor.coder import UIComponent
+
+        with tempfile.TemporaryDirectory() as directory:
+            with patch.object(app_builder, "WORKSPACE", Path(directory)):
+                result = app_builder.create_project_from_spec(
+                    app_builder.BuildFromSpecRequest(
+                        name="Kod Uygulamasi",
+                        package_name="com.sanor.kod",
+                        components=[
+                            UIComponent(type="text", label="Merhaba"),
+                            UIComponent(type="button", label="Kaydet"),
+                            UIComponent(type="input", label="Not yaz"),
+                        ],
+                    )
+                )
+                project = Path(result["project_path"])
+                source = (project / "app/src/main/java/com/sanor/kod/MainActivity.java").read_text()
+                metadata = json.loads((project / "SANOR_PROJECT.json").read_text())
+                self.assertIn('package com.sanor.kod;', source)
+                self.assertIn('setText("Merhaba")', source)
+                self.assertIn('setOnClickListener', source)
+                self.assertEqual(result["generation_mode"], "validated-component-schema")
+                self.assertEqual(metadata["template"], "sanor-coder-spec-v1")
+                self.assertEqual(metadata["component_count"], 3)
+
     def test_natural_language_feature_detection(self):
         self.assertEqual(app_builder.infer_features("Notlarımı kaydedebileceğim ve görev listesi olan uygulama"), ["welcome", "notes", "checklist"])
         self.assertEqual(app_builder.infer_features("Basit sayaç ve puan uygulaması"), ["welcome", "counter"])
