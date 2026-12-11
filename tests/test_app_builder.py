@@ -20,7 +20,7 @@ class AppBuilderTests(unittest.TestCase):
                 self.assertTrue((project / "app/build.gradle").is_file())
                 self.assertTrue((project / "app/src/main/AndroidManifest.xml").is_file())
                 source = next(project.glob("app/src/main/java/**/*.java")).read_text()
-                self.assertIn("Notlar\\\\u0131n\\\\u0131 d\\\\u00fczenle.", source)
+                self.assertIn("Notlar\\u0131n\\u0131 d\\u00fczenle.", source)
                 metadata = json.loads((project / "SANOR_PROJECT.json").read_text())
                 self.assertEqual(metadata["package_name"], "com.sanor.notdefteri")
                 self.assertEqual(metadata["description"], "Notlarını düzenle.")
