@@ -42,9 +42,9 @@ def infer_features(prompt: str) -> list[str]:
     text = prompt.casefold()
     selected = ["welcome"]
     patterns = {
-        "notes": r"\\b(not|notlar|not defteri|hat\\w*|kaydet)\\w*\\b",
-        "counter": r"\\b(sayaç|sayac|sayı|say\\w*|puan)\\w*\\b",
-        "checklist": r"\\b(görev|gorev|liste|işaretle|isaretle|yapılacak|yapilacak)\\w*\\b",
+        "notes": r"\b(not|notlar|not defteri|hat\w*|kaydet)\w*\b",
+        "counter": r"\b(sayaç|sayac|sayı|say\w*|puan)\w*\b",
+        "checklist": r"\b(görev|gorev|liste|işaretle|isaretle|yapılacak|yapilacak)\w*\b",
     }
     for feature, pattern in patterns.items():
         if re.search(pattern, text):
