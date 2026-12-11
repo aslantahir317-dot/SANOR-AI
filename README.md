@@ -85,3 +85,9 @@ Android güvenlik modeli gereği hiçbir uygulama gizlice veya sınırsız kontr
 pytest -q
 ```
 GitHub Actions her push ve pull request'te sözdizimi ve testleri kontrol eder.
+
+
+## SANOR BRAIN diagnostics
+
+- `GET /v1/brain/status` reports the from-scratch model architecture, training corpus size, dialogue example count, checkpoint presence and whether the current corpus is large enough for an experiment.
+- The status endpoint deliberately reports the model's limitations; a small byte-level prototype is not presented as a production-grade assistant.
