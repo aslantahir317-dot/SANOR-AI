@@ -27,7 +27,7 @@ button.secondary{background:#202d49;border:1px solid var(--line)}.actions{displa
 <div class="stat"><span class="muted">Cihaz entegrasyonları</span><b>İzin tabanlı</b><span class="small">Android izinleri uygulama içinden kullanıcı onayıyla verilir.</span></div>
 <div class="actions"><button class="secondary" id="projects">Projeler</button><button class="secondary" id="integrations">Entegrasyonlar</button></div>
 <hr style="border-color:var(--line);margin:16px 0">
-<h2>📦 APK oluştur</h2><input id="appName" placeholder="Uygulama adı"><input id="packageName" placeholder="com.ornek.uygulama"><textarea id="appDescription" style="min-height:76px" placeholder="Uygulaman ne yapacak? Örn: Günlük notlarımı kaydedebileceğim sade bir not uygulaması."></textarea><button id="buildProject">Android projesi oluştur</button>
+<h2>📦 APK oluştur</h2><input id="appName" placeholder="Uygulama adı"><input id="packageName" placeholder="com.ornek.uygulama"><textarea id="appDescription" style="min-height:76px" placeholder="Uygulaman ne yapacak? Örn: Günlük notlarımı kaydedebileceğim sade bir not uygulaması."></textarea><button id="buildProject">Tariften uygulama oluştur</button><p class="small">SANOR açıklamandan desteklenen özellikleri seçer: notlar, sayaç ve görev listesi.</p>
 <hr style="border-color:var(--line);margin:16px 0">
 <h2>🧠 Hafıza</h2><input id="memoryText" placeholder="SANOR hafızasına not ekle"><div class="actions"><button id="saveMemory">Kaydet</button><button class="secondary" id="showMemory">Hafızayı göster</button></div>
 <div class="output" id="sideout">Durum bilgileri burada görünür.</div></aside>
@@ -39,7 +39,7 @@ $('send').onclick=async()=>{const prompt=$('prompt').value.trim();if(!prompt)ret
 $('health').onclick=async()=>{try{const d=await call('/health');$('model').textContent=d.trained_model_available?'Eğitilmiş model bulundu':'Henüz eğitilmedi';$('sideout').textContent=JSON.stringify(d,null,2)}catch(e){$('sideout').textContent=e.message}};
 $('projects').onclick=async()=>{try{$('sideout').textContent=JSON.stringify(await call('/v1/studio/projects'),null,2)}catch(e){$('sideout').textContent=e.message}};
 $('integrations').onclick=async()=>{try{$('sideout').textContent=JSON.stringify(await call('/v1/control/integrations'),null,2)}catch(e){$('sideout').textContent=e.message}};
-$('buildProject').onclick=async()=>{try{const d=await call('/v1/app-builder/projects',{method:'POST',body:JSON.stringify({name:$('appName').value,package_name:$('packageName').value,description:$('appDescription').value})});$('sideout').textContent='Proje oluşturuldu: '+JSON.stringify(d,null,2)+'\\nAPK için build uç noktasını çağır.'}catch(e){$('sideout').textContent=e.message}};
+$('buildProject').onclick=async()=>{try{const d=await call('/v1/app-builder/generate',{method:'POST',body:JSON.stringify({name:$('appName').value,package_name:$('packageName').value,prompt:$('appDescription').value})});$('sideout').textContent='Proje oluşturuldu: '+JSON.stringify(d,null,2)+'\\nAPK için /v1/app-builder/projects/'+d.project_id+'/build çağır.'}catch(e){$('sideout').textContent=e.message}};
 $('saveMemory').onclick=async()=>{try{const d=await call('/v1/memory',{method:'POST',body:JSON.stringify({content:$('memoryText').value})});$('sideout').textContent=JSON.stringify(d,null,2);$('memoryText').value=''}catch(e){$('sideout').textContent=e.message}};
 $('showMemory').onclick=async()=>{try{$('sideout').textContent=JSON.stringify(await call('/v1/memory'),null,2)}catch(e){$('sideout').textContent=e.message}};
 </script></body></html>
