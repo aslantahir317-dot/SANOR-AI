@@ -98,7 +98,7 @@ def create_android_project(name: str, package_name: str,
         taskTwo.setText("İkinci görev");
         screen.addView(taskTwo);
 """)
-    imports_text = "\\n".join(sorted(set(imports)))
+    imports_text = "\n".join(sorted(set(imports)))
     feature_code_text = "".join(feature_code)
 
     java_title = json.dumps(name, ensure_ascii=True)
