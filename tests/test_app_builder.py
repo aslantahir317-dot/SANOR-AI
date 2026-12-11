@@ -29,6 +29,10 @@ class AppBuilderTests(unittest.TestCase):
                 self.assertIn("Notu kaydet", source)
                 self.assertIn("İlk görev", source)
 
+    def test_unknown_feature_is_rejected(self):
+        with self.assertRaises(HTTPException):
+            app_builder.create_android_project("Test App", "com.sanor.test", features=["arbitrary-code"])
+
     def test_invalid_package_is_rejected(self):
         with self.assertRaises(HTTPException):
             app_builder.create_android_project("Test App", "bad package")
