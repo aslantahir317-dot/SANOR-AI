@@ -13,12 +13,17 @@ class AppBuilderTests(unittest.TestCase):
     def test_project_template_is_created(self):
         with tempfile.TemporaryDirectory() as directory:
             with patch.object(app_builder, "WORKSPACE", Path(directory)):
-                result = app_builder.create_android_project("Not Defteri", "com.sanor.notdefteri")
+                result = app_builder.create_android_project(
+                    "Not Defteri", "com.sanor.notdefteri", "Notlarını düzenle."
+                )
                 project = Path(result["project_path"])
                 self.assertTrue((project / "app/build.gradle").is_file())
                 self.assertTrue((project / "app/src/main/AndroidManifest.xml").is_file())
+                source = next(project.glob("app/src/main/java/**/*.java")).read_text()
+                self.assertIn("Notlarını düzenle.", source)
                 metadata = json.loads((project / "SANOR_PROJECT.json").read_text())
                 self.assertEqual(metadata["package_name"], "com.sanor.notdefteri")
+                self.assertEqual(metadata["description"], "Notlarını düzenle.")
 
     def test_invalid_package_is_rejected(self):
         with self.assertRaises(HTTPException):
