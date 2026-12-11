@@ -1,0 +1,36 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from fastapi import HTTPException
+
+from sanor import app_builder
+
+
+class AppBuilderTests(unittest.TestCase):
+    def test_project_template_is_created(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with patch.object(app_builder, "WORKSPACE", Path(directory)):
+                result = app_builder.create_android_project("Not Defteri", "com.sanor.notdefteri")
+                project = Path(result["project_path"])
+                self.assertTrue((project / "app/build.gradle").is_file())
+                self.assertTrue((project / "app/src/main/AndroidManifest.xml").is_file())
+                metadata = json.loads((project / "SANOR_PROJECT.json").read_text())
+                self.assertEqual(metadata["package_name"], "com.sanor.notdefteri")
+
+    def test_invalid_package_is_rejected(self):
+        with self.assertRaises(HTTPException):
+            app_builder.create_android_project("Test App", "bad package")
+
+    def test_duplicate_project_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with patch.object(app_builder, "WORKSPACE", Path(directory)):
+                app_builder.create_android_project("Not Defteri", "com.sanor.notdefteri")
+                with self.assertRaises(HTTPException):
+                    app_builder.create_android_project("Not Defteri", "com.sanor.notdefteri")
+
+
+if __name__ == "__main__":
+    unittest.main()
