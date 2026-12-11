@@ -106,9 +106,11 @@ public final class MainActivity extends Activity {
     }
 
     private void checkHealth() {
+        final String apiBase = base();
+        final String key = apiKey.getText().toString().trim();
         worker.execute(() -> {
             try {
-                JSONObject result = request("GET", "/health", null);
+                JSONObject result = request("GET", "/health", null, apiBase, key);
                 runOnUiThread(() -> status.setText(
                     result.optBoolean("trained_model_available") ?
                     "SANOR API bağlı · model dosyası bulundu" :
@@ -123,6 +125,8 @@ public final class MainActivity extends Activity {
         String message = prompt.getText().toString().trim();
         if (message.isEmpty()) return;
         prompt.setText("");
+        final String apiBase = base();
+        final String key = apiKey.getText().toString().trim();
         append("Sen: " + message);
         status.setText("Yanıt bekleniyor...");
         worker.execute(() -> {
@@ -135,7 +139,7 @@ public final class MainActivity extends Activity {
                 body.put("model", "sanor");
                 body.put("messages", messages);
                 body.put("max_tokens", 160);
-                JSONObject result = request("POST", "/v1/chat/completions", body);
+                JSONObject result = request("POST", "/v1/chat/completions", body, apiBase, key);
                 String answer = result.getJSONArray("choices").getJSONObject(0)
                     .getJSONObject("message").optString("content", "");
                 runOnUiThread(() -> {
@@ -148,12 +152,11 @@ public final class MainActivity extends Activity {
         });
     }
 
-    private JSONObject request(String method, String path, JSONObject body) throws Exception {
-        HttpURLConnection connection = (HttpURLConnection) new URL(base() + path).openConnection();
+    private JSONObject request(String method, String path, JSONObject body, String apiBase, String key) throws Exception {
+        HttpURLConnection connection = (HttpURLConnection) new URL(apiBase + path).openConnection();
         connection.setRequestMethod(method);
         connection.setConnectTimeout(10000);
         connection.setReadTimeout(30000);
-        String key = apiKey.getText().toString().trim();
         if (!key.isEmpty()) connection.setRequestProperty("Authorization", "Bearer " + key);
         if (body != null) {
             connection.setDoOutput(true);
