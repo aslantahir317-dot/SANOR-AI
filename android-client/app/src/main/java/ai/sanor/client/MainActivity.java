@@ -88,6 +88,7 @@ public final class MainActivity extends Activity {
         moduleRowTwo.addView(moduleButton("MEMORY", "/v1/memory"));
         moduleRowTwo.addView(moduleButton("CONTROL", "/v1/control/integrations"));
         moduleRowTwo.addView(moduleButton("STUDIO", "/v1/studio/projects"));
+        moduleRowTwo.addView(moduleButton("ADMIN", "/v1/admin/status"));
         root.addView(moduleRowTwo);
 
         LinearLayout tools = new LinearLayout(this);
