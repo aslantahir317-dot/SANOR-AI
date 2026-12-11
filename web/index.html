@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d1c"><title>SANOR AI Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#090d1c;--panel:#111a30;--line:#263653;--text:#edf3ff;--muted:#9aabc8;--accent:#8b7cff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 20% 0,#20234d 0,transparent 45%),var(--bg);color:var(--text);font:15px system-ui,sans-serif}
+header{padding:22px max(20px,calc((100% - 1050px)/2));border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+.logo{font-size:22px;font-weight:800;letter-spacing:2px}.logo span{color:var(--accent)}main{max-width:1050px;margin:28px auto;padding:0 18px}
+.grid{display:grid;grid-template-columns:1.4fr .8fr;gap:18px}.panel{background:#111a30eF;border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 14px 40px #0003}
+h2{margin:0 0 14px;font-size:18px}.muted{color:var(--muted)}textarea,input{width:100%;background:#090f20;border:1px solid var(--line);border-radius:12px;padding:12px;color:var(--text);font:inherit;margin:6px 0 10px}
+textarea{min-height:130px;resize:vertical}button{background:linear-gradient(120deg,#7668f6,#4e8fe8);border:0;color:white;border-radius:11px;padding:11px 15px;font-weight:700;cursor:pointer}
+button.secondary{background:#202d49;border:1px solid var(--line)}.actions{display:flex;gap:8px;flex-wrap:wrap}.output{white-space:pre-wrap;overflow-wrap:anywhere;background:#090f20;border:1px solid var(--line);border-radius:12px;padding:13px;min-height:100px;margin-top:12px}
+.stat{padding:12px;border:1px solid var(--line);border-radius:12px;margin:9px 0}.stat b{display:block;font-size:18px}.small{font-size:12px;color:var(--muted)}
+@media(max-width:720px){.grid{grid-template-columns:1fr}header{padding:18px}}
+</style></head>
+<body><header><div class="logo">SANOR<span> AI</span></div><div class="small">Kendi modelin · Studio</div></header>
+<main><div class="grid">
+<section class="panel"><h2>💬 SANOR Sohbet</h2><p class="muted">Eğitilmiş SANOR ağırlıkları varsa yerel API ile konuşur.</p>
+<label class="small">API adresi</label><input id="api" value="http://127.0.0.1:8000">
+<label class="small">Mesajın</label><textarea id="prompt" placeholder="SANOR'a bir şey sor..."></textarea>
+<div class="actions"><button id="send">Gönder</button><button class="secondary" id="health">Sistem durumu</button></div><div class="output" id="out">SANOR hazır. API'yi başlatıp modelini eğittiğinde sohbet edebilirsin.</div></section>
+<aside class="panel"><h2>⚙️ Kontrol Merkezi</h2><div class="stat"><span class="muted">Model</span><b id="model">Kontrol edilmedi</b><span class="small">Rastgele ağırlıklarla başlayan özel Transformer</span></div>
+<div class="stat"><span class="muted">APK Builder</span><b>Android proje üretimi</b><span class="small">Gradle + Android SDK gerekir.</span></div>
+<div class="stat"><span class="muted">Cihaz entegrasyonları</span><b>İzin tabanlı</b><span class="small">Android izinleri uygulama içinden kullanıcı onayıyla verilir.</span></div>
+<div class="actions"><button class="secondary" id="projects">Projeler</button><button class="secondary" id="integrations">Entegrasyonlar</button></div><div class="output" id="sideout">Durum bilgileri burada görünür.</div></aside>
+</div><p class="small" style="margin-top:18px">SANOR erken prototiptir. Henüz büyük ölçekli eğitilmiş bir dil modeli değildir.</p></main>
+<script>
+const $=id=>document.getElementById(id), base=()=> $('api').value.replace(/\/$/,'');
+async function call(path,options={}){const r=await fetch(base()+path,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});const data=await r.json().catch(()=>({detail:r.statusText}));if(!r.ok)throw Error(data.detail||r.statusText);return data}
+$('send').onclick=async()=>{const prompt=$('prompt').value.trim();if(!prompt)return;$('out').textContent='SANOR yanıt hazırlıyor...';try{const d=await call('/v1/chat/completions',{method:'POST',body:JSON.stringify({messages:[{role:'user',content:prompt}],max_tokens:180})});$('out').textContent=d.choices?.[0]?.message?.content||JSON.stringify(d,null,2)}catch(e){$('out').textContent='Bağlantı/Model hatası: '+e.message}};
+$('health').onclick=async()=>{try{const d=await call('/health');$('model').textContent=d.trained_model_available?'Eğitilmiş model bulundu':'Henüz eğitilmedi';$('sideout').textContent=JSON.stringify(d,null,2)}catch(e){$('sideout').textContent=e.message}};
+$('projects').onclick=async()=>{try{$('sideout').textContent=JSON.stringify(await call('/v1/studio/projects'),null,2)}catch(e){$('sideout').textContent=e.message}};
+$('integrations').onclick=async()=>{try{$('sideout').textContent=JSON.stringify(await call('/v1/control/integrations'),null,2)}catch(e){$('sideout').textContent=e.message}};
+</script></body></html>
