@@ -18,7 +18,7 @@ class SanorCoderTests(unittest.TestCase):
         self.assertIn('setText("Merhaba")', source)
         self.assertIn('setOnClickListener', source)
         self.assertIn('setHint("Not yaz")', source)
-        self.assertIn('setText("Tamamland\\\\u0131")', source)
+        self.assertIn('setText("Tamamland\\u0131")', source)
         self.assertIn("import android.widget.CheckBox;", source)
 
     def test_rejects_invalid_package(self):
