@@ -29,6 +29,10 @@ class AppBuilderTests(unittest.TestCase):
                 self.assertIn("Notu kaydet", source)
                 self.assertIn("İlk görev", source)
 
+    def test_natural_language_feature_detection(self):
+        self.assertEqual(app_builder.infer_features("Notlarımı kaydedebileceğim ve görev listesi olan uygulama"), ["welcome", "notes", "checklist"])
+        self.assertEqual(app_builder.infer_features("Basit sayaç ve puan uygulaması"), ["welcome", "counter"])
+
     def test_unknown_feature_is_rejected(self):
         with self.assertRaises(HTTPException):
             app_builder.create_android_project("Test App", "com.sanor.test", features=["arbitrary-code"])
