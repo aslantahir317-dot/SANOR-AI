@@ -291,8 +291,8 @@ def create_project_from_spec(request: BuildFromSpecRequest) -> dict[str, object]
     metadata = json.loads(metadata_file.read_text(encoding="utf-8"))
     metadata["template"] = "sanor-coder-spec-v1"
     metadata["component_count"] = len(request.components)
-    java_file.write_text(source + "\\n", encoding="utf-8")
-    metadata_file.write_text(json.dumps(metadata, ensure_ascii=False) + "\\n", encoding="utf-8")
+    java_file.write_text(source + "\n", encoding="utf-8")
+    metadata_file.write_text(json.dumps(metadata, ensure_ascii=False) + "\n", encoding="utf-8")
     return {
         **created,
         "generation_mode": "validated-component-schema",
