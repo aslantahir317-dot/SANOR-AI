@@ -27,10 +27,12 @@ pip install -r requirements.txt
 ## Modeli eğit
 
 ```sh
-python train.py --data data/train.txt --steps 3000
+python train.py --data data/train.txt --steps 1000 --batch-size 8 --eval-every 100
+# Var olan checkpoint üzerinden devam etmek için:
+python train.py --data data/train.txt --steps 500 --resume
 ```
 
-Bu eğitim rastgele ağırlıklarla başlar ve `checkpoints/sanor.pt` üretir. Depodaki örnek metin yalnızca deneme içindir; anlamlı Türkçe yeteneği sağlamaz. Daha iyi sonuç için lisansı uygun, temizlenmiş, çok daha büyük Türkçe veri ve GPU gerekir.
+Bu eğitim rastgele ağırlıklarla başlar ve `checkpoints/sanor.pt` üretir. Eğitim ve doğrulama kaybını ölçer; checkpoint'i güvenli biçimde kaydeder ve `--resume` ile devam edebilir. Depodaki küçük örnek veri yalnızca teknik deneme içindir; anlamlı Türkçe yeteneği sağlamaz. Daha iyi sonuç için lisansı uygun, temizlenmiş, çok daha büyük Türkçe veri ve GPU gerekir.
 
 ## API ve arayüz
 
