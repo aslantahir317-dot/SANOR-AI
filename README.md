@@ -24,7 +24,7 @@ cd SANOR-AI
 pip install -r requirements.txt
 ```
 
-## Modeli eğit
+## SANOR tokenizer\n\n`sanor/tokenizer.py` içindeki `SanorTokenizer`, SANOR için yazılmış UTF-8 bayt tokenizer'ıdır. 256 tokenlık sabit sözlük kullanır; Türkçe karakterleri kayıpsız kodlar ve önceden eğitilmiş tokenizer dosyası gerektirmez. Bu ilk sürüm alt-kelime tokenizer değildir; uzun metinlerde token verimliliği sınırlıdır.\n\n## Modeli eğit
 
 ```sh
 python train.py --data data/train.txt --steps 1000 --batch-size 8 --eval-every 100
