@@ -24,11 +24,32 @@ SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,39}$")
 router = APIRouter(prefix="/v1/app-builder", tags=["app-builder"])
 
 
+class GenerateRequest(BaseModel):
+    name: str = Field(min_length=2, max_length=40)
+    package_name: str = Field(min_length=5, max_length=120)
+    prompt: str = Field(min_length=5, max_length=1000)
+
+
 class ProjectRequest(BaseModel):
     name: str = Field(min_length=2, max_length=40)
     package_name: str = Field(min_length=5, max_length=120)
     description: str = Field(default="SANOR ile oluşturuldu.", min_length=1, max_length=240)
     features: list[str] = Field(default_factory=lambda: ["welcome"], max_length=3)
+
+
+def infer_features(prompt: str) -> list[str]:
+    """Map a plain-language request to the small, explicitly supported template set."""
+    text = prompt.casefold()
+    selected = ["welcome"]
+    patterns = {
+        "notes": r"\\b(not|notlar|not defteri|hat\\w*|kaydet)\\w*\\b",
+        "counter": r"\\b(sayaç|sayac|sayı|say\\w*|puan)\\w*\\b",
+        "checklist": r"\\b(görev|gorev|liste|işaretle|isaretle|yapılacak|yapilacak)\\w*\\b",
+    }
+    for feature, pattern in patterns.items():
+        if re.search(pattern, text):
+            selected.append(feature)
+    return selected[:3]
 
 
 def _safe_slug(name: str) -> str:
@@ -226,6 +247,20 @@ def builder_capabilities() -> dict[str, object]:
         "supported_project_features": ["welcome", "counter", "notes", "checklist"],
         "requirements": ["Gradle", "Android SDK platform 35", "Android Gradle Plugin cached for offline builds"],
         "safety": "Only SANOR-generated template projects are built; arbitrary scripts are not accepted.",
+    }
+
+
+@router.post("/generate")
+def generate_project(request: GenerateRequest) -> dict[str, object]:
+    """Create a safe template project from a short natural-language app description."""
+    features = infer_features(request.prompt)
+    description = request.prompt.strip()[:240]
+    created = create_android_project(request.name, request.package_name, description, features)
+    return {
+        **created,
+        "generation_mode": "rule-based-template",
+        "detected_features": features,
+        "notice": "Bu sürüm tariften desteklenen şablon özelliklerini seçer; serbest biçimli AI kod üretimi değildir.",
     }
 
 
