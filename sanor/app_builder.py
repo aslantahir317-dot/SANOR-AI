@@ -14,6 +14,7 @@ import subprocess
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -111,7 +112,7 @@ public final class MainActivity extends Activity {{
     }}
 }}
 """,
-        "SANOR_PROJECT.json": f'{{"name":"{name}","package_name":"{package_name}","template":"sanor-android-basic-v1"}}\n',
+        "SANOR_PROJECT.json": json.dumps({"name": name, "package_name": package_name, "template": "sanor-android-basic-v1"}, ensure_ascii=False) + "\n",
     }
     try:
         for relative, content in files.items():
@@ -168,3 +169,17 @@ def create_project(request: ProjectRequest) -> dict[str, str]:
 @router.post("/projects/{project_id}/build")
 def build_project(project_id: str) -> dict[str, str]:
     return build_android_project(project_id)
+
+
+@router.get("/projects/{project_id}/apk")
+def download_apk(project_id: str):
+    if not SLUG_RE.fullmatch(project_id):
+        raise HTTPException(status_code=422, detail="Proje kimliği geçersiz.")
+    project = (WORKSPACE / project_id).resolve()
+    if WORKSPACE.resolve() not in project.parents or not (project / "SANOR_PROJECT.json").is_file():
+        raise HTTPException(status_code=404, detail="SANOR projesi bulunamadı.")
+    apk = project / "app" / "build" / "outputs" / "apk" / "debug" / "app-debug.apk"
+    if not apk.is_file():
+        raise HTTPException(status_code=404, detail="APK henüz oluşturulmadı. Önce build uç noktasını çalıştır.")
+    return FileResponse(apk, media_type="application/vnd.android.package-archive",
+                        filename=f"{project_id}-debug.apk")
