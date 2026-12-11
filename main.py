@@ -13,12 +13,13 @@ from sanor.memory import router as memory_router, get_memory_context
 from sanor.auth import router as keys_router, verify_api_key
 from sanor.admin import router as admin_router
 from sanor.studio import router as studio_router
+from sanor.coder import router as coder_router
 
 ROOT = Path(__file__).resolve().parent
 MODEL_PATH = Path(os.getenv("SANOR_WEIGHTS", ROOT / "checkpoints" / "sanor.pt"))
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 app = FastAPI(title="SANOR AI", description="Sıfırdan eğitilen SANOR dil modeli API'si", version="0.3.0")
-for router in (app_builder_router, control_router, memory_router, keys_router, admin_router, studio_router):
+for router in (app_builder_router, control_router, memory_router, keys_router, admin_router, studio_router, coder_router):
     app.include_router(router)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=False,
                    allow_methods=["GET", "POST", "DELETE"], allow_headers=["*"])
@@ -27,7 +28,7 @@ model = None
 
 @app.middleware("http")
 async def optional_api_key_guard(request: Request, call_next):
-    protected = ("/v1/chat", "/v1/app-builder", "/v1/memory", "/v1/studio", "/v1/control")
+    protected = ("/v1/chat", "/v1/app-builder", "/v1/memory", "/v1/studio", "/v1/control", "/v1/coder")
     path = request.url.path
     if os.getenv("SANOR_REQUIRE_API_KEY", "0") == "1" and any(
         path == prefix or path.startswith(prefix + "/") for prefix in protected
