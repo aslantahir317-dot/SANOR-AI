@@ -14,12 +14,13 @@ from sanor.auth import router as keys_router, verify_api_key
 from sanor.admin import router as admin_router
 from sanor.studio import router as studio_router
 from sanor.coder import router as coder_router
+from sanor.brain import router as brain_router
 
 ROOT = Path(__file__).resolve().parent
 MODEL_PATH = Path(os.getenv("SANOR_WEIGHTS", ROOT / "checkpoints" / "sanor.pt"))
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 app = FastAPI(title="SANOR AI", description="Sıfırdan eğitilen SANOR dil modeli API'si", version="0.3.0")
-for router in (app_builder_router, control_router, memory_router, keys_router, admin_router, studio_router, coder_router):
+for router in (app_builder_router, control_router, memory_router, keys_router, admin_router, studio_router, coder_router, brain_router):
     app.include_router(router)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=False,
                    allow_methods=["GET", "POST", "DELETE"], allow_headers=["*"])
