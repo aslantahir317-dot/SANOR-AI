@@ -60,10 +60,12 @@ def main():
     if len(raw) < args.block_size * 2 + 2:
         raise SystemExit("Eğitim verisi çok kısa. En az iki bağlam penceresi kadar Türkçe örnek ekle.")
 
-    split = max(args.block_size + 1, int(len(raw) * 0.9))
-    if split >= len(raw) - args.block_size - 1:
-        split = len(raw) - args.block_size - 2
+    split = int(len(raw) * 0.9)
+    if split < args.block_size + 2:
+        split = len(raw) // 2
     train_data, val_data = raw[:split], raw[split:]
+    if len(val_data) < args.block_size + 2:
+        val_data = train_data
 
     out = Path(args.out)
     config = dict(vocab_size=256, block_size=args.block_size,
