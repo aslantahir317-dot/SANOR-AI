@@ -1,18 +1,22 @@
-# SANOR AI — sıfırdan dil modeli
+# SANOR AI — sıfırdan dil modeli ve uygulama stüdyosu
 
-SANOR, hazır bir temel modeli indirmeden eğitilmek üzere oluşturulan deneysel bir Türkçe dil modeli projesidir. Model mimarisi, rastgele başlangıç ağırlıklarıyla kurulan küçük bir decoder-only Transformer'dır. Tokenizer ilk sürümde UTF-8 baytlarını kullanır (256 token).
+SANOR, hazır bir temel modeli indirmeden eğitilmek üzere oluşturulan deneysel bir Türkçe dil modeli projesidir. Model mimarisi rastgele başlangıç ağırlıklarıyla kurulan küçük decoder-only Transformer'dır. İlk tokenizer UTF-8 baytlarını kullanır (256 token).
 
-## Neler bizim?
+## Modüller
+- **BRAIN / LEARN:** kendi Transformer mimarisi ve eğitim döngüsü.
+- **CHAT / API:** FastAPI sohbet servisi.
+- **MEMORY:** SQLite tabanlı, kullanıcı tarafından yönetilebilen hafıza.
+- **API KEYS / ADMIN:** hash'lenmiş API anahtarları ve yönetici paneli uç noktası.
+- **APP BUILDER:** Android başlangıç projesi oluşturma ve debug APK derleme.
+- **CONTROL:** Android izinlerine dayalı entegrasyon kataloğu.
+- **STUDIO:** proje listeleme ve şablon doğrulama.
+- **WEB STUDIO:** `web/index.html` arayüzü.
 
-- Transformer mimarisi ve model ağırlıkları
-- Eğitim döngüsü ve veri biçimi
-- Metin üretimi ve SANOR API katmanı
-
-Bu ilk prototip küçük ölçeklidir. Depodaki örnek eğitim metni yalnızca kodu denemek içindir; anlamlı Türkçe yeteneği kazandırmaz. Daha iyi sonuç için lisansı uygun, temizlenmiş ve çok daha büyük Türkçe eğitim metinleri gerekir. Büyük eğitimler GPU'lu bir ortamda yapılmalıdır.
+Mimari ve sınırlar: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · Güvenlik: [docs/SECURITY.md](docs/SECURITY.md)
 
 ## Kurulum
 
-Python 3.10+ ve PyTorch gerekir. GPU için PyTorch'un ortama uygun sürümünü kur.
+Python 3.10+ ve PyTorch gerekir.
 
 ```sh
 git clone https://github.com/aslantahir317-dot/SANOR-AI.git
@@ -20,51 +24,61 @@ cd SANOR-AI
 pip install -r requirements.txt
 ```
 
-## Eğitim
+## Modeli eğit
 
 ```sh
 python train.py --data data/train.txt --steps 3000
 ```
 
-Eğitim sonunda `checkpoints/sanor.pt` oluşur. Eğitim metnini `data/train.txt` dosyasına `user: ...` / `assistant: ...` örnekleriyle ekle. Veri kaynağının kullanım lisansına ve kişisel verilerin korunmasına dikkat et.
+Bu eğitim rastgele ağırlıklarla başlar ve `checkpoints/sanor.pt` üretir. Depodaki örnek metin yalnızca deneme içindir; anlamlı Türkçe yeteneği sağlamaz. Daha iyi sonuç için lisansı uygun, temizlenmiş, çok daha büyük Türkçe veri ve GPU gerekir.
 
-## API'yi başlatma
+## API ve arayüz
 
 ```sh
 uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
-- Sağlık: `GET /health`
-- Model listesi: `GET /v1/models`
-- Sohbet: `POST /v1/chat/completions`
-- Swagger: `/docs`
+Arayüzü `web/index.html` dosyasını tarayıcıda açarak kullanabilirsin. API:
+- `GET /health`, `GET /v1/models`
+- `POST /v1/chat/completions`
+- `GET/POST/DELETE /v1/memory`
+- `POST /v1/keys`, `GET /v1/keys`, `DELETE /v1/keys/{id}`
+- `GET /v1/admin/status`
+- `GET /v1/studio/projects`
+- `GET /v1/control/integrations`
+- `POST /v1/app-builder/projects`
+- `POST /v1/app-builder/projects/{id}/build`
+- `GET /v1/app-builder/projects/{id}/apk`
 
-Sohbet isteği örneği:
+## Yönetici ve API anahtarı
 
-```json
-{
-  "model": "sanor",
-  "messages": [{"role": "user", "content": "Merhaba"}],
-  "max_tokens": 100
-}
+Yönetici tokenı ortam değişkeni olarak ayarla; anahtar üretme ve admin uç noktaları bu token olmadan çalışmaz:
+
+```sh
+export SANOR_ADMIN_TOKEN='uzun-ve-gizli-bir-token'
 ```
 
-Henüz eğitilmiş ağırlık dosyası yoksa sohbet uç noktası 503 döndürür. Önce eğitim yapılmalıdır.
+API anahtarını zorunlu yapmak için:
 
-## Donanım notu
+```sh
+export SANOR_REQUIRE_API_KEY=1
+```
 
-Bu model bilerek küçük tutuldu. Telefon üzerinde PyTorch kurulumu ve eğitim zor olabilir; ilk eğitim için GPU destekli bir bilgisayar veya bulut çalışma ortamı kullan. Model ağırlıkları Git'e eklenmez.
+Anahtar üretimi `Authorization: Bearer <admin-token>` ister. Anahtar yalnızca oluşturulurken bir kez gösterilir; depoda SHA-256 özeti tutulur. API anahtarı koruması sohbet, hafıza, studio, control ve app-builder uç noktalarına uygulanır.
 
-## SANOR App Builder ve Control Center
+## APK üretimi
 
-- APK üretim özellikleri: `GET /v1/app-builder/capabilities`
-- Android proje oluşturma: `POST /v1/app-builder/projects`
-- Debug APK derleme: `POST /v1/app-builder/projects/{project_id}/build`
-- Uygulama entegrasyon kataloğu: `GET /v1/control/integrations`
+Önce `POST /v1/app-builder/projects` ile `name` ve `package_name` gönder. Ardından `POST /v1/app-builder/projects/{project_id}/build` çağır. Derleme için Gradle, Android SDK platform 35 ve Android Gradle Plugin bağımlılıklarının önceden indirilmiş olması gerekir. Oluşan APK `GET /v1/app-builder/projects/{project_id}/apk` ile alınabilir.
 
-Ayrıntılar: [APK Builder](docs/APP_BUILDER.md) · [Control Center](docs/APP_CONTROL.md)
+Bu sürüm sabit bir Android şablonu üretir; henüz yapay zekâ tarafından serbest biçimde tasarlanmış her tür uygulamayı güvenli şekilde üretmez. Derleme ortamı doğrulanmadan APK'nın hazır olduğu iddia edilmez.
 
-APK Builder şu an sabit ve güvenilir bir Android başlangıç şablonu üretir. Derleme için
-Gradle, Android SDK ve gerekli Gradle eklentilerinin önceden önbelleğe alınmış olması gerekir.
-Control Center kataloğu sunucu tarafındaki yetenekleri listeler; gerçek cihaz erişimi,
-Android istemcisinde kullanıcının açıkça verdiği izinlerle gerçekleştirilir.
+## Android uygulama erişimi
+
+Android güvenlik modeli gereği hiçbir uygulama gizlice veya sınırsız kontrol edilemez. Kamera, dosya seçici, paylaşım ve diğer uygulamalara geçiş ancak Android istemcisinde kullanıcı onayı ve sistem izinleriyle yapılabilir.
+
+## Testler
+
+```sh
+pytest -q
+```
+GitHub Actions her push ve pull request'te sözdizimi ve testleri kontrol eder.
