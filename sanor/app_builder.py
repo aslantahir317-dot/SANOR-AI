@@ -5,6 +5,9 @@ accepts arbitrary Gradle scripts or runs user-supplied shell commands.
 """
 from __future__ import annotations
 
+import html
+import json
+import os
 import re
 import shutil
 import subprocess
@@ -48,7 +51,7 @@ def create_android_project(name: str, package_name: str) -> dict[str, str]:
     if project.exists():
         raise HTTPException(status_code=409, detail="Bu proje zaten var.")
     package_path = package_name.replace(".", "/")
-    app_label = name.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    app_label = html.escape(name, quote=True)\n    java_label = json.dumps(name, ensure_ascii=True)
     files = {
         "settings.gradle": """pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
 dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
@@ -98,7 +101,7 @@ public final class MainActivity extends Activity {{
     protected void onCreate(Bundle state) {{
         super.onCreate(state);
         TextView title = new TextView(this);
-        title.setText("{app_label}");
+        title.setText({java_label});
         title.setTextSize(28);
         title.setTextColor(Color.rgb(30, 40, 75));
         title.setGravity(Gravity.CENTER);
@@ -131,7 +134,7 @@ def build_android_project(project_id: str) -> dict[str, str]:
         result = subprocess.run(
             [gradle, "--no-daemon", "--offline", "assembleDebug"],
             cwd=project, capture_output=True, text=True, timeout=600, check=False,
-            shell=False, env={"PATH": str(Path(gradle).parent), "HOME": str(Path.home())},
+            shell=False, env={key: value for key, value in os.environ.items()\n                 if key in {"PATH", "HOME", "JAVA_HOME", "ANDROID_HOME", "ANDROID_SDK_ROOT", "GRADLE_USER_HOME"}},
         )
     except subprocess.TimeoutExpired as exc:
         raise HTTPException(status_code=504, detail="APK derleme zaman aşımına uğradı.") from exc
