@@ -2,6 +2,9 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
+from sanor.tokenizer import SanorTokenizer
+
+
 class CausalSelfAttention(nn.Module):
     def __init__(self, n_embd, n_head, block_size, dropout):
         super().__init__()
@@ -28,6 +31,7 @@ class CausalSelfAttention(nn.Module):
         y = y.transpose(1, 2).contiguous().view(b, t, c)
         return self.dropout(self.proj(y))
 
+
 class Block(nn.Module):
     def __init__(self, n_embd, n_head, block_size, dropout):
         super().__init__()
@@ -40,6 +44,7 @@ class Block(nn.Module):
     def forward(self, x):
         x = x + self.attn(self.ln1(x))
         return x + self.ff(self.ln2(x))
+
 
 class SanorGPT(nn.Module):
     def __init__(self, vocab_size=256, block_size=128, n_layer=4,
@@ -65,7 +70,7 @@ class SanorGPT(nn.Module):
             nn.init.normal_(module.weight, mean=0.0, std=0.02)
 
     def forward(self, idx, targets=None):
-        b, t = idx.shape
+        _, t = idx.shape
         if t > self.block_size:
             idx = idx[:, -self.block_size:]
             t = idx.size(1)
@@ -80,10 +85,13 @@ class SanorGPT(nn.Module):
                                    targets.reshape(-1))
         return logits, loss
 
+
 @torch.no_grad()
 def generate(model, prompt, max_new_tokens=120, temperature=0.8, device="cpu"):
     model.eval()
-    data = torch.tensor(list(prompt.encode("utf-8")), dtype=torch.long,
+    tokenizer = SanorTokenizer()
+    prompt_tokens = tokenizer.encode(prompt)
+    data = torch.tensor(prompt_tokens, dtype=torch.long,
                         device=device).unsqueeze(0)
     for _ in range(max_new_tokens):
         context = data[:, -model.block_size:]
@@ -92,5 +100,5 @@ def generate(model, prompt, max_new_tokens=120, temperature=0.8, device="cpu"):
         probs = F.softmax(logits, dim=-1)
         next_id = torch.multinomial(probs, num_samples=1)
         data = torch.cat((data, next_id), dim=1)
-    new_bytes = bytes(data[0].tolist())[len(prompt.encode("utf-8")):]
-    return new_bytes.decode("utf-8", errors="ignore").split("\nuser:")[0].strip()
+    generated = data[0].tolist()[len(prompt_tokens):]
+    return tokenizer.decode(generated).split("\\nuser:")[0].strip()
