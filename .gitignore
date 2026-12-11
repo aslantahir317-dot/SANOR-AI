@@ -7,4 +7,7 @@ venv/
 !.env.example
 *.log
 models/
-\nworkspace/\ncheckpoints/\n
+workspace/
+checkpoints/
+data/*.sqlite3
+data/api_keys.json
