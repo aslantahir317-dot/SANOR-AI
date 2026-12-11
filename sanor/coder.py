@@ -47,11 +47,12 @@ def _j(value: str) -> str:
 def generate_activity(package_name: str, app_name: str,
                       components: list[UIComponent]) -> str:
     """Generate a complete Activity using only the supported UI component types."""
-    imports = {"import android.app.Activity;", "import android.os.Bundle;",
-               "import android.graphics.Color;", "import android.view.Gravity;",
-               "import android.widget.LinearLayout;", "import android.widget.TextView;"}
-    lines = [
-        f"package {package_name};", "", *sorted(imports), "",
+    imports = {
+        "import android.app.Activity;", "import android.os.Bundle;",
+        "import android.graphics.Color;", "import android.widget.LinearLayout;",
+        "import android.widget.TextView;",
+    }
+    body = [
         "public final class MainActivity extends Activity {",
         "    @Override",
         "    protected void onCreate(Bundle state) {",
@@ -68,15 +69,15 @@ def generate_activity(package_name: str, app_name: str,
     for index, component in enumerate(components):
         label = _j(component.label)
         if component.type == "text":
-            lines.extend([
+            body.extend([
                 f"        TextView text{index} = new TextView(this);",
                 f"        text{index}.setText({label});",
-                "        text" + str(index) + ".setTextSize(18);",
+                f"        text{index}.setTextSize(18);",
                 f"        root.addView(text{index});",
             ])
         elif component.type == "button":
             imports.add("import android.widget.Button;")
-            lines.extend([
+            body.extend([
                 f"        Button button{index} = new Button(this);",
                 f"        button{index}.setText({label});",
                 f"        button{index}.setOnClickListener(v -> button{index}.setText({_j(component.label + ' ✓')}));",
@@ -84,26 +85,20 @@ def generate_activity(package_name: str, app_name: str,
             ])
         elif component.type == "input":
             imports.add("import android.widget.EditText;")
-            lines.extend([
+            body.extend([
                 f"        EditText input{index} = new EditText(this);",
                 f"        input{index}.setHint({label});",
                 f"        root.addView(input{index});",
             ])
         elif component.type == "checkbox":
             imports.add("import android.widget.CheckBox;")
-            lines.extend([
+            body.extend([
                 f"        CheckBox check{index} = new CheckBox(this);",
                 f"        check{index}.setText({label});",
                 f"        root.addView(check{index});",
             ])
-    lines.extend(["        setContentView(root);", "    }", "}"])
-    # Keep imports at the top and include only types used by this screen.
-    import_lines = sorted(imports)
-    return "\\n".join([f"package {package_name};", "", *import_lines, "",
-                         *lines[len([f"package {package_name};", "", *sorted({
-                             "import android.app.Activity;", "import android.os.Bundle;",
-                             "import android.graphics.Color;", "import android.view.Gravity;",
-                             "import android.widget.LinearLayout;", "import android.widget.TextView;"})])+2:]])
+    body.extend(["        setContentView(root);", "    }", "}"])
+    return "\n".join([f"package {package_name};", "", *sorted(imports), "", *body])
 
 
 @router.get("/capabilities")
