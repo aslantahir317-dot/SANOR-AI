@@ -28,6 +28,7 @@ class ProjectRequest(BaseModel):
     name: str = Field(min_length=2, max_length=40)
     package_name: str = Field(min_length=5, max_length=120)
     description: str = Field(default="SANOR ile oluşturuldu.", min_length=1, max_length=240)
+    features: list[str] = Field(default_factory=lambda: ["welcome"], max_length=3)
 
 
 def _safe_slug(name: str) -> str:
@@ -46,15 +47,60 @@ def _write(base: Path, relative: str, content: str) -> None:
 
 
 def create_android_project(name: str, package_name: str,
-                           description: str = "SANOR ile oluşturuldu.") -> dict[str, str]:
+                           description: str = "SANOR ile oluşturuldu.",
+                           features: list[str] | None = None) -> dict[str, str]:
     if not PACKAGE_RE.fullmatch(package_name):
         raise HTTPException(status_code=422, detail="Paket adı com.ornek.uygulama biçiminde olmalı.")
     slug = _safe_slug(name)
     project = WORKSPACE / slug
     if project.exists():
         raise HTTPException(status_code=409, detail="Bu proje zaten var.")
+    selected = list(dict.fromkeys(features or ["welcome"]))
+    allowed = {"welcome", "counter", "notes", "checklist"}
+    if not selected or any(item not in allowed for item in selected):
+        raise HTTPException(status_code=422, detail="Özellikler welcome, counter, notes veya checklist olabilir.")
     package_path = package_name.replace(".", "/")
     app_label = html.escape(name, quote=True)
+    feature_code = []
+    imports = []
+    if "counter" in selected:
+        imports.extend(["import android.widget.Button;"])
+        feature_code.append("""
+        final int[] count = {0};
+        Button counterButton = new Button(this);
+        counterButton.setText("Sayaç: 0");
+        counterButton.setOnClickListener(v -> {
+            count[0]++;
+            counterButton.setText("Sayaç: " + count[0]);
+        });
+        screen.addView(counterButton);
+""")
+    if "notes" in selected:
+        imports.extend(["import android.widget.Button;", "import android.widget.EditText;", "import android.content.SharedPreferences;"])
+        feature_code.append("""
+        SharedPreferences notes = getSharedPreferences("sanor_notes", MODE_PRIVATE);
+        EditText noteInput = new EditText(this);
+        noteInput.setHint("Notunu yaz...");
+        noteInput.setText(notes.getString("note", ""));
+        screen.addView(noteInput);
+        Button saveNote = new Button(this);
+        saveNote.setText("Notu kaydet");
+        saveNote.setOnClickListener(v -> notes.edit().putString("note", noteInput.getText().toString()).apply());
+        screen.addView(saveNote);
+""")
+    if "checklist" in selected:
+        imports.extend(["import android.widget.CheckBox;"])
+        feature_code.append("""
+        CheckBox taskOne = new CheckBox(this);
+        taskOne.setText("İlk görev");
+        screen.addView(taskOne);
+        CheckBox taskTwo = new CheckBox(this);
+        taskTwo.setText("İkinci görev");
+        screen.addView(taskTwo);
+""")
+    imports_text = "\\n".join(sorted(set(imports)))
+    feature_code_text = "".join(feature_code)
+
     java_title = json.dumps(name, ensure_ascii=True)
     java_description = json.dumps(description.strip(), ensure_ascii=True)
     files = {
@@ -101,6 +147,7 @@ import android.graphics.Color;
 import android.view.Gravity;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+{imports_text}
 
 public final class MainActivity extends Activity {{
     private TextView text(String value, int size, int color) {{
@@ -123,13 +170,14 @@ public final class MainActivity extends Activity {{
         screen.setBackgroundColor(Color.rgb(245, 247, 255));
         screen.addView(text({java_title}, 28, Color.rgb(30, 40, 75)));
         screen.addView(text({java_description}, 17, Color.rgb(75, 85, 110)));
+{feature_code_text}
         setContentView(screen);
     }}
 }}
 """,
         "SANOR_PROJECT.json": json.dumps(
             {"name": name, "package_name": package_name, "description": description,
-             "template": "sanor-android-basic-v2"}, ensure_ascii=False
+             "template": "sanor-android-features-v3", "features": selected}, ensure_ascii=False
         ) + "\n",
     }
     try:
@@ -174,7 +222,8 @@ def builder_capabilities() -> dict[str, object]:
     return {
         "name": "SANOR APP BUILDER",
         "status": "prototype",
-        "features": ["description-based Android screen template", "Gradle debug APK build", "build diagnostics"],
+        "features": ["welcome screen", "counter", "persistent notes", "checklist", "Gradle debug APK build", "build diagnostics"],
+        "supported_project_features": ["welcome", "counter", "notes", "checklist"],
         "requirements": ["Gradle", "Android SDK platform 35", "Android Gradle Plugin cached for offline builds"],
         "safety": "Only SANOR-generated template projects are built; arbitrary scripts are not accepted.",
     }
@@ -182,7 +231,7 @@ def builder_capabilities() -> dict[str, object]:
 
 @router.post("/projects")
 def create_project(request: ProjectRequest) -> dict[str, str]:
-    return create_android_project(request.name, request.package_name, request.description)
+    return create_android_project(request.name, request.package_name, request.description, request.features)
 
 
 @router.post("/projects/{project_id}/build")
