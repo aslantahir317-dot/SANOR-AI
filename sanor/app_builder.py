@@ -27,6 +27,7 @@ router = APIRouter(prefix="/v1/app-builder", tags=["app-builder"])
 class ProjectRequest(BaseModel):
     name: str = Field(min_length=2, max_length=40)
     package_name: str = Field(min_length=5, max_length=120)
+    description: str = Field(default="SANOR ile oluşturuldu.", min_length=1, max_length=240)
 
 
 def _safe_slug(name: str) -> str:
@@ -44,7 +45,8 @@ def _write(base: Path, relative: str, content: str) -> None:
     target.write_text(content, encoding="utf-8")
 
 
-def create_android_project(name: str, package_name: str) -> dict[str, str]:
+def create_android_project(name: str, package_name: str,
+                           description: str = "SANOR ile oluşturuldu.") -> dict[str, str]:
     if not PACKAGE_RE.fullmatch(package_name):
         raise HTTPException(status_code=422, detail="Paket adı com.ornek.uygulama biçiminde olmalı.")
     slug = _safe_slug(name)
@@ -53,7 +55,8 @@ def create_android_project(name: str, package_name: str) -> dict[str, str]:
         raise HTTPException(status_code=409, detail="Bu proje zaten var.")
     package_path = package_name.replace(".", "/")
     app_label = html.escape(name, quote=True)
-    java_label = json.dumps(name, ensure_ascii=True)
+    java_title = json.dumps(name, ensure_ascii=True)
+    java_description = json.dumps(description.strip(), ensure_ascii=True)
     files = {
         "settings.gradle": """pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
 dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
@@ -81,7 +84,7 @@ android {{
         "app/src/main/AndroidManifest.xml": f"""<manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:label="{app_label}" android:allowBackup="false">
-        <activity android:name=".{ 'MainActivity' }" android:exported="true">
+        <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -96,23 +99,38 @@ import android.app.Activity;
 import android.os.Bundle;
 import android.graphics.Color;
 import android.view.Gravity;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 public final class MainActivity extends Activity {{
+    private TextView text(String value, int size, int color) {{
+        TextView view = new TextView(this);
+        view.setText(value);
+        view.setTextSize(size);
+        view.setTextColor(color);
+        view.setGravity(Gravity.CENTER);
+        view.setPadding(24, 18, 24, 18);
+        return view;
+    }}
+
     @Override
     protected void onCreate(Bundle state) {{
         super.onCreate(state);
-        TextView title = new TextView(this);
-        title.setText({java_label});
-        title.setTextSize(28);
-        title.setTextColor(Color.rgb(30, 40, 75));
-        title.setGravity(Gravity.CENTER);
-        title.setBackgroundColor(Color.rgb(245, 247, 255));
-        setContentView(title);
+        LinearLayout screen = new LinearLayout(this);
+        screen.setOrientation(LinearLayout.VERTICAL);
+        screen.setGravity(Gravity.CENTER);
+        screen.setPadding(24, 32, 24, 32);
+        screen.setBackgroundColor(Color.rgb(245, 247, 255));
+        screen.addView(text({java_title}, 28, Color.rgb(30, 40, 75)));
+        screen.addView(text({java_description}, 17, Color.rgb(75, 85, 110)));
+        setContentView(screen);
     }}
 }}
 """,
-        "SANOR_PROJECT.json": json.dumps({"name": name, "package_name": package_name, "template": "sanor-android-basic-v1"}, ensure_ascii=False) + "\n",
+        "SANOR_PROJECT.json": json.dumps(
+            {"name": name, "package_name": package_name, "description": description,
+             "template": "sanor-android-basic-v2"}, ensure_ascii=False
+        ) + "\n",
     }
     try:
         for relative, content in files.items():
@@ -147,7 +165,8 @@ def build_android_project(project_id: str) -> dict[str, str]:
     apk = project / "app" / "build" / "outputs" / "apk" / "debug" / "app-debug.apk"
     if not apk.is_file():
         raise HTTPException(status_code=500, detail="Derleme tamamlandı ancak APK bulunamadı.")
-    return {"project_id": project_id, "status": "built", "apk_path": str(apk), "size_bytes": str(apk.stat().st_size)}
+    return {"project_id": project_id, "status": "built", "apk_path": str(apk),
+            "size_bytes": str(apk.stat().st_size)}
 
 
 @router.get("/capabilities")
@@ -155,7 +174,7 @@ def builder_capabilities() -> dict[str, object]:
     return {
         "name": "SANOR APP BUILDER",
         "status": "prototype",
-        "features": ["trusted Android project template", "Gradle debug APK build", "build diagnostics"],
+        "features": ["description-based Android screen template", "Gradle debug APK build", "build diagnostics"],
         "requirements": ["Gradle", "Android SDK platform 35", "Android Gradle Plugin cached for offline builds"],
         "safety": "Only SANOR-generated template projects are built; arbitrary scripts are not accepted.",
     }
@@ -163,7 +182,7 @@ def builder_capabilities() -> dict[str, object]:
 
 @router.post("/projects")
 def create_project(request: ProjectRequest) -> dict[str, str]:
-    return create_android_project(request.name, request.package_name)
+    return create_android_project(request.name, request.package_name, request.description)
 
 
 @router.post("/projects/{project_id}/build")
