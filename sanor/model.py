@@ -101,4 +101,4 @@ def generate(model, prompt, max_new_tokens=120, temperature=0.8, device="cpu"):
         next_id = torch.multinomial(probs, num_samples=1)
         data = torch.cat((data, next_id), dim=1)
     generated = data[0].tolist()[len(prompt_tokens):]
-    return tokenizer.decode(generated).split("\\nuser:")[0].strip()
+    return tokenizer.decode(generated).split("\nuser:")[0].strip()
