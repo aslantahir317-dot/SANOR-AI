@@ -72,6 +72,24 @@ public final class MainActivity extends Activity {
         send.setOnClickListener(v -> sendMessage());
         root.addView(send);
 
+        TextView modulesTitle = new TextView(this);
+        modulesTitle.setText("SANOR MODÜLLERİ");
+        modulesTitle.setTextColor(0xffa99cff);
+        modulesTitle.setTextSize(16);
+        root.addView(modulesTitle);
+
+        LinearLayout moduleRowOne = new LinearLayout(this);
+        moduleRowOne.addView(moduleButton("BRAIN", "/health"));
+        moduleRowOne.addView(moduleButton("CODER", "/v1/coder/capabilities"));
+        moduleRowOne.addView(moduleButton("APP BUILDER", "/v1/app-builder/capabilities"));
+        root.addView(moduleRowOne);
+
+        LinearLayout moduleRowTwo = new LinearLayout(this);
+        moduleRowTwo.addView(moduleButton("MEMORY", "/v1/memory"));
+        moduleRowTwo.addView(moduleButton("CONTROL", "/v1/control/integrations"));
+        moduleRowTwo.addView(moduleButton("STUDIO", "/v1/studio/projects"));
+        root.addView(moduleRowTwo);
+
         LinearLayout tools = new LinearLayout(this);
         tools.addView(buttonAction("Dosya seç", v -> pickFile()));
         tools.addView(buttonAction("Paylaş", v -> shareText()));
@@ -93,6 +111,31 @@ public final class MainActivity extends Activity {
         b.setText(label);
         b.setOnClickListener(listener);
         return b;
+    }
+
+    private Button moduleButton(String label, String path) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setTextSize(10);
+        b.setOnClickListener(v -> loadModule(label, path));
+        return b;
+    }
+
+    private void loadModule(String label, String path) {
+        final String apiBase = base();
+        final String key = apiKey.getText().toString().trim();
+        status.setText(label + " yükleniyor...");
+        worker.execute(() -> {
+            try {
+                JSONObject result = request("GET", path, null, apiBase, key);
+                runOnUiThread(() -> {
+                    append("[" + label + "] " + result.toString());
+                    status.setText(label + " modülü bağlı");
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> status.setText(label + ": " + e.getMessage()));
+            }
+        });
     }
 
     private String base() {
