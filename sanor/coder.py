@@ -35,7 +35,7 @@ class CodeRequest(BaseModel):
     @field_validator("package_name")
     @classmethod
     def valid_package(cls, value: str) -> str:
-        if not re.fullmatch(r"[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*){1,5}", value):
+        if not re.fullmatch(r"[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*){1,5}", value):
             raise ValueError("Geçersiz Android paket adı.")
         return value
 
