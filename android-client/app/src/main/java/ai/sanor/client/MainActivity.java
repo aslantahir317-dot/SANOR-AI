@@ -23,8 +23,9 @@ import java.util.concurrent.Executors;
 
 public final class MainActivity extends Activity {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
-    private EditText endpoint, apiKey, prompt;
+    private EditText endpoint, apiKey, adminToken, prompt, appName, packageName, appDescription, coderComponents, memoryInput;
     private TextView transcript, status;
+    private String lastProjectId = "";
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -47,8 +48,13 @@ public final class MainActivity extends Activity {
 
         apiKey = new EditText(this);
         apiKey.setSingleLine(true);
-        apiKey.setHint("İsteğe bağlı SANOR API anahtarı");
+        apiKey.setHint("SANOR API anahtarı");
         root.addView(apiKey);
+
+        adminToken = new EditText(this);
+        adminToken.setSingleLine(true);
+        adminToken.setHint("Yönetici tokeni (yalnızca ADMIN)");
+        root.addView(adminToken);
 
         status = new TextView(this);
         status.setText("API bağlantısı bekleniyor");
@@ -91,13 +97,45 @@ public final class MainActivity extends Activity {
         moduleRowTwo.addView(moduleButton("ADMIN", "/v1/admin/status"));
         root.addView(moduleRowTwo);
 
+        TextView builderTitle = sectionTitle("APP BUILDER · UYGULAMA OLUŞTUR");
+        root.addView(builderTitle);
+        appName = field("Uygulama adı");
+        packageName = field("Paket adı · com.sanor.ornek");
+        appDescription = field("Uygulama açıklaması: not, sayaç veya görev listesi");
+        root.addView(appName);
+        root.addView(packageName);
+        root.addView(appDescription);
+        root.addView(buttonAction("Android projesi oluştur", v -> createAppProject()));
+        root.addView(buttonAction("Son projeyi derle", v -> buildLastProject()));
+
+        TextView coderTitle = sectionTitle("SANOR CODER · BİLEŞENLERDEN KOD");
+        root.addView(coderTitle);
+        coderComponents = field("JSON bileşenleri");
+        coderComponents.setMinLines(3);
+        coderComponents.setGravity(android.view.Gravity.TOP);
+        coderComponents.setText("[{\\"type\\":\\"text\\",\\"label\\":\\"Merhaba\\"},{\\"type\\":\\"button\\",\\"label\\":\\"Kaydet\\"}]");
+        root.addView(coderComponents);
+        root.addView(buttonAction("Java kodu üret", v -> generateCode()));
+        root.addView(buttonAction("Bileşenlerden Android projesi oluştur", v -> createFromComponents()));
+
+        TextView memoryTitle = sectionTitle("SANOR MEMORY · HAFIZA");
+        root.addView(memoryTitle);
+        memoryInput = field("Kaydedilecek not");
+        root.addView(memoryInput);
+        LinearLayout memoryActions = new LinearLayout(this);
+        memoryActions.addView(buttonAction("Notu kaydet", v -> saveMemory()));
+        memoryActions.addView(buttonAction("Hafızayı göster", v -> loadMemory()));
+        root.addView(memoryActions);
+
         LinearLayout tools = new LinearLayout(this);
         tools.addView(buttonAction("Dosya seç", v -> pickFile()));
         tools.addView(buttonAction("Paylaş", v -> shareText()));
         tools.addView(buttonAction("Kamera", v -> openCamera()));
         root.addView(tools);
 
-        setContentView(root);
+        ScrollView page = new ScrollView(this);
+        page.addView(root);
+        setContentView(page);
         checkHealth();
     }
 
@@ -124,7 +162,7 @@ public final class MainActivity extends Activity {
 
     private void loadModule(String label, String path) {
         final String apiBase = base();
-        final String key = apiKey.getText().toString().trim();
+        final String key = label.equals("ADMIN") ? adminToken.getText().toString().trim() : apiKey.getText().toString().trim();
         status.setText(label + " yükleniyor...");
         worker.execute(() -> {
             try {
@@ -135,6 +173,166 @@ public final class MainActivity extends Activity {
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> status.setText(label + ": " + e.getMessage()));
+            }
+        });
+    }
+
+    private TextView sectionTitle(String value) {
+        TextView t = new TextView(this);
+        t.setText(value);
+        t.setTextColor(0xffa99cff);
+        t.setTextSize(16);
+        t.setPadding(0, 18, 0, 6);
+        return t;
+    }
+
+    private EditText field(String hint) {
+        EditText e = new EditText(this);
+        e.setSingleLine(false);
+        e.setTextSize(14);
+        e.setHint(hint);
+        return e;
+    }
+
+    private JSONObject jsonObject(String value) throws Exception {
+        return new JSONObject(value);
+    }
+
+    private void generateCode() {
+        final String apiBase = base();
+        final String key = apiKey.getText().toString().trim();
+        try {
+            JSONObject body = new JSONObject();
+            body.put("app_name", appName.getText().toString().trim().isEmpty() ? "SANOR Uygulamam" : appName.getText().toString().trim());
+            body.put("package_name", packageName.getText().toString().trim().isEmpty() ? "com.sanor.generated" : packageName.getText().toString().trim());
+            body.put("components", new JSONArray(coderComponents.getText().toString()));
+            status.setText("CODER çalışıyor...");
+            worker.execute(() -> {
+                try {
+                    JSONObject result = request("POST", "/v1/coder/generate", body, apiBase, key);
+                    String source = result.optString("source", "Kod üretilemedi.");
+                    runOnUiThread(() -> {
+                        append("SANOR CODER · " + result.optInt("component_count") + " bileşen\\n" + source);
+                        status.setText("Java kodu üretildi");
+                    });
+                } catch (Exception e) {
+                    runOnUiThread(() -> status.setText("CODER: " + e.getMessage()));
+                }
+            });
+        } catch (Exception e) {
+            status.setText("Bileşen JSON hatası: " + e.getMessage());
+        }
+    }
+
+    private void createFromComponents() {
+        final String apiBase = base();
+        final String key = apiKey.getText().toString().trim();
+        try {
+            JSONObject body = new JSONObject();
+            body.put("name", appName.getText().toString().trim());
+            body.put("package_name", packageName.getText().toString().trim());
+            body.put("components", new JSONArray(coderComponents.getText().toString()));
+            status.setText("Android projesi oluşturuluyor...");
+            worker.execute(() -> {
+                try {
+                    JSONObject result = request("POST", "/v1/app-builder/from-spec", body, apiBase, key);
+                    lastProjectId = result.optString("project_id", "");
+                    runOnUiThread(() -> {
+                        append("Proje oluşturuldu: " + lastProjectId + " · " + result.optString("generation_mode"));
+                        status.setText("Proje hazır. APK için derleme düğmesine bas.");
+                    });
+                } catch (Exception e) {
+                    runOnUiThread(() -> status.setText("Proje oluşturma: " + e.getMessage()));
+                }
+            });
+        } catch (Exception e) {
+            status.setText("Bileşen JSON hatası: " + e.getMessage());
+        }
+    }
+
+    private void createAppProject() {
+        final String apiBase = base();
+        final String key = apiKey.getText().toString().trim();
+        try {
+            JSONObject body = new JSONObject();
+            body.put("name", appName.getText().toString().trim());
+            body.put("package_name", packageName.getText().toString().trim());
+            body.put("prompt", appDescription.getText().toString().trim());
+            status.setText("SANOR proje hazırlıyor...");
+            worker.execute(() -> {
+                try {
+                    JSONObject result = request("POST", "/v1/app-builder/generate", body, apiBase, key);
+                    lastProjectId = result.optString("project_id", "");
+                    runOnUiThread(() -> {
+                        append("APP BUILDER · " + lastProjectId + " · " + result.optString("generation_mode"));
+                        status.setText("Android proje dosyaları oluşturuldu");
+                    });
+                } catch (Exception e) {
+                    runOnUiThread(() -> status.setText("APP BUILDER: " + e.getMessage()));
+                }
+            });
+        } catch (Exception e) {
+            status.setText("Proje bilgisi hatalı: " + e.getMessage());
+        }
+    }
+
+    private void buildLastProject() {
+        if (lastProjectId.isEmpty()) {
+            status.setText("Önce bu oturumda bir proje oluştur.");
+            return;
+        }
+        final String apiBase = base();
+        final String key = apiKey.getText().toString().trim();
+        status.setText("APK derleniyor...");
+        worker.execute(() -> {
+            try {
+                JSONObject result = request("POST", "/v1/app-builder/projects/" + lastProjectId + "/build", new JSONObject(), apiBase, key);
+                runOnUiThread(() -> {
+                    append("APK hazır: " + result.optString("apk_path") + " · " + result.optString("size_bytes") + " bayt");
+                    status.setText("APK başarıyla oluşturuldu");
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> status.setText("APK derleme: " + e.getMessage()));
+            }
+        });
+    }
+
+    private void saveMemory() {
+        String note = memoryInput.getText().toString().trim();
+        if (note.isEmpty()) {
+            status.setText("Önce hafızaya kaydedilecek notu yaz.");
+            return;
+        }
+        final String apiBase = base();
+        final String key = apiKey.getText().toString().trim();
+        JSONObject body = new JSONObject();
+        try { body.put("content", note); } catch (Exception ignored) { return; }
+        worker.execute(() -> {
+            try {
+                JSONObject result = request("POST", "/v1/memory", body, apiBase, key);
+                runOnUiThread(() -> {
+                    append("Hafızaya kaydedildi · #" + result.optString("id"));
+                    memoryInput.setText("");
+                    status.setText("Not kaydedildi");
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> status.setText("Hafıza: " + e.getMessage()));
+            }
+        });
+    }
+
+    private void loadMemory() {
+        final String apiBase = base();
+        final String key = apiKey.getText().toString().trim();
+        worker.execute(() -> {
+            try {
+                JSONObject result = request("GET", "/v1/memory", null, apiBase, key);
+                runOnUiThread(() -> {
+                    append("SANOR MEMORY · " + result.optJSONArray("items"));
+                    status.setText("Hafıza yüklendi");
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> status.setText("Hafıza: " + e.getMessage()));
             }
         });
     }
