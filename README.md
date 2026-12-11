@@ -7,7 +7,7 @@ SANOR, hazır bir temel modeli indirmeden eğitilmek üzere oluşturulan deneyse
 - **CHAT / API:** FastAPI sohbet servisi.
 - **MEMORY:** SQLite tabanlı, kullanıcı tarafından yönetilebilen hafıza.
 - **API KEYS / ADMIN:** hash'lenmiş API anahtarları ve yönetici paneli uç noktası.
-- **APP BUILDER:** Android başlangıç projesi oluşturma ve debug APK derleme.
+- **APP BUILDER:** Android proje oluşturma; karşılama ekranı, sayaç, kalıcı notlar ve kontrol listesi özelliklerini birleştirme; debug APK derleme.
 - **CONTROL:** Android izinlerine dayalı entegrasyon kataloğu.
 - **STUDIO:** proje listeleme ve şablon doğrulama.
 - **WEB STUDIO:** `web/index.html` arayüzü.
@@ -68,7 +68,7 @@ Anahtar üretimi `Authorization: Bearer <admin-token>` ister. Anahtar yalnızca 
 
 ## APK üretimi
 
-Önce `POST /v1/app-builder/projects` ile `name` ve `package_name` gönder. Ardından `POST /v1/app-builder/projects/{project_id}/build` çağır. Derleme için Gradle, Android SDK platform 35 ve Android Gradle Plugin bağımlılıklarının önceden indirilmiş olması gerekir. Oluşan APK `GET /v1/app-builder/projects/{project_id}/apk` ile alınabilir.
+Önce `POST /v1/app-builder/projects` ile `name`, `package_name`, isteğe bağlı `description` ve `features` gönder. Desteklenen özellikler: `welcome`, `counter`, `notes`, `checklist`. Ardından `POST /v1/app-builder/projects/{project_id}/build` çağır. Derleme için Gradle, Android SDK platform 35 ve Android Gradle Plugin bağımlılıklarının önceden indirilmiş olması gerekir. Oluşan APK `GET /v1/app-builder/projects/{project_id}/apk` ile alınabilir.
 
 Bu sürüm sabit bir Android şablonu üretir; henüz yapay zekâ tarafından serbest biçimde tasarlanmış her tür uygulamayı güvenli şekilde üretmez. Derleme ortamı doğrulanmadan APK'nın hazır olduğu iddia edilmez.
 
