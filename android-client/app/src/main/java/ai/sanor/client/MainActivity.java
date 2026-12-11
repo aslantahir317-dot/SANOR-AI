@@ -23,7 +23,7 @@ import java.util.concurrent.Executors;
 
 public final class MainActivity extends Activity {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
-    private EditText endpoint, prompt;
+    private EditText endpoint, apiKey, prompt;
     private TextView transcript, status;
 
     @Override public void onCreate(Bundle state) {
@@ -44,6 +44,11 @@ public final class MainActivity extends Activity {
         endpoint.setText("http://127.0.0.1:8000");
         endpoint.setHint("SANOR API adresi");
         root.addView(endpoint);
+
+        apiKey = new EditText(this);
+        apiKey.setSingleLine(true);
+        apiKey.setHint("İsteğe bağlı SANOR API anahtarı");
+        root.addView(apiKey);
 
         status = new TextView(this);
         status.setText("API bağlantısı bekleniyor");
@@ -148,6 +153,8 @@ public final class MainActivity extends Activity {
         connection.setRequestMethod(method);
         connection.setConnectTimeout(10000);
         connection.setReadTimeout(30000);
+        String key = apiKey.getText().toString().trim();
+        if (!key.isEmpty()) connection.setRequestProperty("Authorization", "Bearer " + key);
         if (body != null) {
             connection.setDoOutput(true);
             connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
